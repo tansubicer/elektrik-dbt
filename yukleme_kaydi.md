@@ -1,0 +1,1 @@
+- 27.12.2026 Hava durumu güncellendi: 3528 satır eklendi: 2026-12-01 - 2026-12-21
