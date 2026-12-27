@@ -1,0 +1,37 @@
+name: PTF ve piyasa günlük yükleme
+
+on:
+  schedule:
+    - cron: "41 6 * * *"   # her gün 09.41 (Türkiye)
+  workflow_dispatch:
+    inputs:
+      kontrol_gunu:
+        description: "Yalnızca kontrol için gün (ör. 2026-11-30); boşsa yeni günler yüklenir"
+        required: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: epias-yukleme     # iki çalışma aynı günü iki kez eklemesin
+  cancel-in-progress: false
+
+jobs:
+  yukle:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      EPIAS_KULLANICI: ${{ secrets.EPIAS_KULLANICI }}
+      EPIAS_SIFRE: ${{ secrets.EPIAS_SIFRE }}
+      KONTROL_GUNU: ${{ inputs.kontrol_gunu }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: pip install -r requirements.txt
+      - uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.GCP_ANAHTAR }}
+          create_credentials_file: true
+      - run: python epias_yukle.py ${KONTROL_GUNU:+kontrol "$KONTROL_GUNU"}
