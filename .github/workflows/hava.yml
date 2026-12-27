@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write        # kayıt dosyasına satır ekler
 
 concurrency:
   group: hava-yukleme      # iki çalışma aynı günü iki kez eklemesin
@@ -26,4 +26,18 @@ jobs:
         with:
           credentials_json: ${{ secrets.GCP_ANAHTAR }}
           create_credentials_file: true
-      - run: python hava_yukle.py
+      - run: python hava_yukle.py | tee cikti.txt
+        shell: bash
+      - name: Yeni veri geldiyse kayda yaz
+        shell: bash
+        run: |
+          sonuc=$(grep "satır eklendi" cikti.txt || true)
+          if [ -z "$sonuc" ]; then exit 0; fi
+          mesaj="Hava durumu güncellendi: $sonuc"
+          echo "- $(TZ=Europe/Istanbul date +'%d.%m.%Y %H:%M') $mesaj" >> yukleme_kaydi.md
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add yukleme_kaydi.md
+          git commit -m "$mesaj"
+          git pull --rebase
+          git push
